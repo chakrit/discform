@@ -1,0 +1,12 @@
+# Copy to ~/.tofurc and replace ABSOLUTE_PATH_TO_REPO with the real path.
+# With dev_overrides set, you skip `tofu init` entirely — `tofu plan` finds
+# the provider binary directly via the path below.
+
+provider_installation {
+  dev_overrides {
+    "registry.opentofu.org/chakrit/discform" = "ABSOLUTE_PATH_TO_REPO/bin"
+  }
+
+  # Required: leave direct{} so other providers still resolve normally.
+  direct {}
+}

@@ -1,0 +1,28 @@
+#!/bin/sh
+# Regenerate tfplugin6/*.pb.go from the upstream OpenTofu .proto.
+# Run once after clone, then again only when bumping the protocol version.
+#
+# Requires on PATH:
+#   protoc
+#   protoc-gen-go        (go install google.golang.org/protobuf/cmd/protoc-gen-go@latest)
+#   protoc-gen-go-grpc   (go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest)
+
+set -eu
+
+cd "$(dirname "$0")/.."
+
+PROTO_URL="https://raw.githubusercontent.com/opentofu/opentofu/main/docs/plugin-protocol/tfplugin6.6.proto"
+PROTO_FILE="tfplugin6/tfplugin6.proto"
+
+mkdir -p tfplugin6
+echo "fetching $PROTO_URL"
+curl -fsSL "$PROTO_URL" -o "$PROTO_FILE"
+
+echo "running protoc"
+protoc \
+    --proto_path=tfplugin6 \
+    --go_out=tfplugin6 --go_opt=paths=source_relative \
+    --go-grpc_out=tfplugin6 --go-grpc_opt=paths=source_relative \
+    "$PROTO_FILE"
+
+echo "done. commit tfplugin6/*.pb.go"

@@ -1,0 +1,14 @@
+#!/bin/sh
+# OpenTofu loads this via dev_overrides. It just shells into `go run .`
+# so edits to provider/ take effect on the next `tofu plan` with no rebuild.
+#
+# Recompile cost: `go run` rebuilds on every invocation, and OpenTofu spawns
+# the provider multiple times per plan/apply. For tight loops, swap to a
+# real binary:
+#
+#     go build -o bin/terraform-provider-discform .
+#
+# (overwrites this script — restore from git when going back to dev mode.)
+
+cd "$(dirname "$0")/.." || exit 1
+exec go run . "$@"
