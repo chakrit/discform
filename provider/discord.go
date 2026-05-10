@@ -73,6 +73,12 @@ func (c *DiscordClient) CreateGuildChannel(ctx context.Context, guildID string, 
 	return out, err
 }
 
+func (c *DiscordClient) ListGuildChannels(ctx context.Context, guildID string) ([]Channel, error) {
+	var out []Channel
+	err := c.do(ctx, http.MethodGet, fmt.Sprintf("/guilds/%s/channels", guildID), nil, &out)
+	return out, err
+}
+
 func (c *DiscordClient) GetChannel(ctx context.Context, id string) (Channel, error) {
 	var out Channel
 	err := c.do(ctx, http.MethodGet, fmt.Sprintf("/channels/%s", id), nil, &out)
