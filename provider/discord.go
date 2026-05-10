@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,21 @@ import (
 )
 
 const discordAPIBase = "https://discord.com/api/v10"
+
+// NotFoundError is returned by DiscordClient when Discord responds 404.
+// Resources check for this in Read to map "gone upstream" → cty.NilVal,
+// which signals OpenTofu to drop the resource from state.
+type NotFoundError struct{ Method, Path, Body string }
+
+func (e *NotFoundError) Error() string {
+	return fmt.Sprintf("discord %s %s: 404 not found: %s", e.Method, e.Path, e.Body)
+}
+
+// IsNotFound reports whether err is (or wraps) a *NotFoundError.
+func IsNotFound(err error) bool {
+	var nf *NotFoundError
+	return errors.As(err, &nf)
+}
 
 // DiscordClient is a stdlib-only Discord REST client. No discordgo dep.
 type DiscordClient struct {
@@ -144,6 +160,9 @@ func (c *DiscordClient) do(ctx context.Context, method, path string, body, out a
 		if resp.StatusCode >= 400 {
 			b, _ := io.ReadAll(resp.Body)
 			resp.Body.Close()
+			if resp.StatusCode == http.StatusNotFound {
+				return &NotFoundError{Method: method, Path: path, Body: string(b)}
+			}
 			return fmt.Errorf("discord %s %s: %d %s: %s", method, path, resp.StatusCode, resp.Status, string(b))
 		}
 
