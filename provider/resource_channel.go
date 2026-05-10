@@ -2,7 +2,7 @@ package provider
 
 import "context"
 
-// TextChannel is the in-memory representation of a discform_text_channel
+// TextChannel is the in-memory representation of a discord_text_channel
 // resource. Mirrors the schema in schema.go.
 type TextChannel struct {
 	ID       string

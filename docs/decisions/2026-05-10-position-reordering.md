@@ -33,8 +33,8 @@ positions happens at the guild level, not per-resource.
 
 Implementation shape:
 
-- Each resource (`discform_role`, `discform_category`, `discform_text_channel`,
-  `discform_voice_channel`) declares its `position` in its schema as
+- Each resource (`discord_role`, `discord_category`, `discord_text_channel`,
+  `discord_voice_channel`) declares its `position` in its schema as
   required.
 - During `ApplyResourceChange` the provider does NOT call the per-resource
   position endpoint. It only sets non-position fields.
@@ -49,7 +49,7 @@ Two options for triggering bulk PATCH:
   position-bearing resource, using the *full* current declared state read
   from the in-memory provider cache. First call does the work, subsequent
   calls within the same apply are no-ops (positions already correct).
-- **B.** A synthetic resource (e.g. `discform_guild_layout`) that depends
+- **B.** A synthetic resource (e.g. `discord_guild_layout`) that depends
   on every position-bearing resource and owns the reconciliation in its
   own apply. Explicit but adds boilerplate to every TF config.
 

@@ -18,18 +18,18 @@ question whether the feature is right first.
 
 | Resource                     | Discord endpoint                     | Notes                  |
 | ---------------------------- | ------------------------------------ | ---------------------- |
-| `discform_text_channel`      | `/guilds/{id}/channels` (type=0)     |                        |
-| `discform_voice_channel`     | `/guilds/{id}/channels` (type=2)     | + bitrate, user_limit  |
-| `discform_category`          | `/guilds/{id}/channels` (type=4)     | parent for channels    |
-| `discform_channel_overwrite` | `/channels/{id}/permissions/{ovid}`  | per-channel allow/deny |
-| `discform_webhook`           | `/channels/{id}/webhooks`            | URL exposed sensitive  |
-| `discform_role`              | `/guilds/{id}/roles`                 | position via ADR 0002  |
-| `discform_role_assignment`   | `/guilds/{id}/members/{u}/roles/{r}` | TF-managed             |
+| `discord_text_channel`      | `/guilds/{id}/channels` (type=0)     |                        |
+| `discord_voice_channel`     | `/guilds/{id}/channels` (type=2)     | + bitrate, user_limit  |
+| `discord_category`          | `/guilds/{id}/channels` (type=4)     | parent for channels    |
+| `discord_channel_overwrite` | `/channels/{id}/permissions/{ovid}`  | per-channel allow/deny |
+| `discord_webhook`           | `/channels/{id}/webhooks`            | URL exposed sensitive  |
+| `discord_role`              | `/guilds/{id}/roles`                 | position via ADR 0002  |
+| `discord_role_assignment`   | `/guilds/{id}/members/{u}/roles/{r}` | TF-managed             |
 
 ### Deferred (separate plan when needed)
 
 Threads, guild settings, emoji, stickers, slash commands, auto-mod rules,
-scheduled events, data sources (`discform_guild`, `discform_role`, etc.).
+scheduled events, data sources (`discord_guild`, `discord_role`, etc.).
 
 ### Out of scope
 
@@ -54,13 +54,13 @@ presence, voice. Provider is REST-only.
 
 Suggested sequence — each builds on the previous:
 
-1. `discform_role` (no deps, exercises full ProviderServer surface first)
-2. `discform_category` (parent for channels)
-3. `discform_text_channel` (already partially scaffolded)
-4. `discform_voice_channel` (variation of text)
-5. `discform_channel_overwrite` (depends on channel existing)
-6. `discform_role_assignment` (depends on role + member)
-7. `discform_webhook` (independent, last)
+1. `discord_role` (no deps, exercises full ProviderServer surface first)
+2. `discord_category` (parent for channels)
+3. `discord_text_channel` (already partially scaffolded)
+4. `discord_voice_channel` (variation of text)
+5. `discord_channel_overwrite` (depends on channel existing)
+6. `discord_role_assignment` (depends on role + member)
+7. `discord_webhook` (independent, last)
 
 ## Non-obvious mappings
 
