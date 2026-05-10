@@ -72,17 +72,16 @@ func New() *Provider {
 }
 
 // allResources returns one instance of every resource type, bound to p so
-// CRUD methods can reach p.Client(). Phase-2 agents append entries here as
-// each resource_<name>.go lands.
-func allResources(_ *Provider) []Resource {
+// CRUD methods can reach p.Client().
+func allResources(p *Provider) []Resource {
 	return []Resource{
-		// &textChannelResource{p: p},
-		// &roleResource{p: p},
-		// &categoryResource{p: p},
-		// &voiceChannelResource{p: p},
-		// &channelOverwriteResource{p: p},
-		// &webhookResource{p: p},
-		// &roleAssignmentResource{p: p},
+		newRoleResource(p),
+		newCategoryResource(p),
+		newTextChannelResource(p),
+		newVoiceChannelResource(p),
+		newChannelOverwriteResource(p),
+		newWebhookResource(p),
+		newRoleAssignmentResource(p),
 	}
 }
 

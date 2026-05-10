@@ -10,7 +10,16 @@ No third-party Discord lib, no terraform-plugin-framework/SDK.
     ├── .tofurc.example             dev_overrides snippet
     ├── main.go                     thin entrypoint -> provider.Serve()
     ├── provider/                   all provider Go code
+    │   ├── provider.go               Provider struct, registry, Serve()
+    │   ├── server.go                 tfplugin6.ProviderServer dispatcher
+    │   ├── resource.go               Resource interface
+    │   ├── codec.go                  cty.Value ↔ DynamicValue (msgpack)
+    │   ├── schema.go                 internal Schema + per-resource defs
+    │   ├── discord.go                stdlib-only Discord REST client
+    │   ├── positions.go              bulk-PATCH reconciliation per ADR
+    │   └── <type>.go                 one file per resource type
     ├── tfplugin6/                  generated protobuf stubs (committed)
+    ├── docs/                       durable artifacts (spec / decisions / notes)
     └── bin/
         ├── terraform-provider-discform   shim: exec go run .
         └── gen-proto                     regen tfplugin6/*.pb.go
@@ -35,9 +44,10 @@ No third-party Discord lib, no terraform-plugin-framework/SDK.
        cp .tofurc.example ~/.tofurc
        # edit ~/.tofurc, replace ABSOLUTE_PATH_TO_REPO with `pwd`
 
-3. Set bot token:
+3. Set bot credentials:
 
        export DISCORD_TOKEN="..."
+       export DISCORD_GUILD_ID="..."
 
 4. Run:
 
@@ -45,20 +55,21 @@ No third-party Discord lib, no terraform-plugin-framework/SDK.
 
    No `tofu init` needed — dev_overrides skips it.
 
-## Implementation status
+## Resources
 
-Skeleton only. The tfplugin6 ProviderServer methods are not yet
-implemented — see TODOs in `provider/provider.go`. You'll need:
+| Resource                     | Purpose                                     |
+| ---------------------------- | ------------------------------------------- |
+| `discord_role`               | Guild role + position                       |
+| `discord_category`           | Channel category (Discord channel type=4)   |
+| `discord_text_channel`       | Text channel (type=0), nestable in category |
+| `discord_voice_channel`      | Voice channel (type=2), nestable            |
+| `discord_channel_overwrite`  | Per-channel role/member permission entry    |
+| `discord_webhook`            | Channel webhook (URL is sensitive)          |
+| `discord_role_assignment`    | Assign one role to one user                 |
 
-- Generated `tfplugin6/*.pb.go` (run `bin/gen-proto`).
-- `github.com/zclconf/go-cty` + its `cty/msgpack` package for encoding
-  resource state into `tfplugin6.DynamicValue`. Add to go.mod when
-  implementing the RPC methods.
-
-What works today:
-- `provider/discord.go` — full stdlib-only Discord REST client (channels CRUD).
-- `provider/resource_channel.go` — high-level resource ops calling the client.
-- `bin/terraform-provider-discform` — provider shim.
+Position handling for roles and channels uses Discord's atomic bulk-PATCH
+endpoint per `docs/decisions/2026-05-10-position-reordering.md` — every apply
+of a position-bearing resource issues one bulk reconciliation per scope.
 
 ## Dev loop
 
@@ -70,11 +81,13 @@ For tight iteration:
 That replaces the shim with a real binary. Restore via `git checkout` when
 going back to edit-test mode.
 
-## Adding resources
+## Adding a new resource
 
-1. Add Go struct + CRUD methods in `provider/resource_<name>.go`
-   (call `p.client.*` for HTTP).
-2. Extend `provider/discord.go` with new endpoints if needed.
-3. Add schema in `provider/schema.go`.
-4. Register in `GetProviderSchema` and dispatch in
-   `ApplyResourceChange` / `ReadResource` / etc. in `provider/provider.go`.
+1. Append the schema definition to `provider/schema.go` as `<X>Schema`.
+2. Add any missing REST methods to `provider/discord.go`.
+3. Create `provider/<x>.go` with a struct implementing the `Resource`
+   interface from `provider/resource.go` (and the unexported
+   `internalSchema()` method so `PlanResourceChange` sees ForceNew metadata).
+   Optionally implement `ImportableResource` for `tofu import` support.
+4. Register the constructor in `provider.allResources(p)` in
+   `provider/provider.go`. The dispatcher (`server.go`) handles the rest.
