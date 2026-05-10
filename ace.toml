@@ -1,1 +1,14 @@
 school = "prod9/school"
+skills = [
+    "ace",
+    "ace-audit",
+    "ace-docs",
+    "ace-realign",
+    "ace-save",
+    "general-coding",
+    "go-coding",
+    "markdown-writing",
+    "rtk",
+    "shell",
+    "ace-*",
+]
