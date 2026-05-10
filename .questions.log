@@ -1,0 +1,49 @@
+# Open observations — review on smoke-test return
+
+## Likely-fine, verify on first apply
+
+- Channel bulk-PATCH ParentID semantics: ReconcileChannelPosition sends nil
+  ParentID for unchanged channels. Discord's docs say nil = "do not modify",
+  but observed behavior under bulk PATCH should be checked on first run.
+  If unchanged channels accidentally lose their parent, switch to sending
+  each channel's existing ParentID explicitly.
+
+- discord_role_assignment.Update is a defensive no-op. All non-id attrs are
+  ForceNew so the dispatcher should always trigger replace, never Update.
+  If a smoke test ever lands in Update for this type, the dispatcher's
+  ForceNew detection has a bug (look at server.go's PlanResourceChange).
+
+- Webhook Update intentionally does NOT refetch the token — Discord doesn't
+  return it on subsequent GETs. Token is preserved from prior state. If a
+  user rotates the token via the Discord UI, we won't notice until they
+  taint+recreate. Acceptable per scope.
+
+## Style inconsistencies (cleanup, not bugs)
+
+- cty.Number -> int conversion: some files use .AsBigFloat().Int64(), one
+  earlier draft of category.go used gocty (now reverted). Consider a single
+  helper in a shared file once the resources stabilize.
+
+- Each Phase-2 agent wrote its own attr-extraction helpers with different
+  naming (roleStringAttr, voiceStringAttr, requiredString in text_channel).
+  Functional but dupe code. Refactor to a shared cty_helpers.go after smoke.
+
+## Gaps acknowledged in plan, NOT TODO right now
+
+- No unit tests for resource CRUD (would require mocking Discord; smoke test
+  is cheaper signal).
+- No data sources (discord_guild, etc.) - deferred per docs/spec/plan.md.
+- No threads, emoji, stickers, slash commands - deferred.
+- No tracking of write-only attrs (newer tfplugin6 feature) - provider
+  declares no such attrs, so n/a.
+
+## What to do first when you return
+
+1. export DISCORD_TOKEN=... and export DISCORD_GUILD_ID=...
+2. go build -o bin/terraform-provider-discform . to skip the per-call
+   `go run` overhead during smoke iteration.
+3. tofu plan -var "guild_id=$DISCORD_GUILD_ID" against main.tf - should
+   show 6-7 resources to add (role_assignment is gated on test_user_id var).
+4. tofu apply and watch the bulk-PATCH behavior on roles + channels.
+5. Drift test: rename a channel in the Discord UI, re-plan, confirm we
+   detect drift.
