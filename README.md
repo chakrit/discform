@@ -17,12 +17,18 @@ No third-party Discord lib, no terraform-plugin-framework/SDK.
 
 ## First-time setup
 
+0. Install codegen toolchain (one-time):
+
+       brew install protobuf
+       go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+       go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+
+   Make sure `$(go env GOPATH)/bin` is on `PATH`.
+
 1. Generate protocol stubs:
 
        chmod +x bin/gen-proto bin/terraform-provider-discform
        ./bin/gen-proto
-
-   Requires `protoc`, `protoc-gen-go`, `protoc-gen-go-grpc`.
 
 2. Wire dev_overrides:
 
